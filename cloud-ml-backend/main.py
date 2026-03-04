@@ -1,8 +1,9 @@
 from fastapi import FastAPI
 from database import get_connection
-from predictor import predict_cpu
+from predictor import predict_next_cpu, detect_anomaly
 import pandas as pd
 from fastapi.middleware.cors import CORSMiddleware
+
 app = FastAPI()
 origins = [
     "http://localhost:3000",
@@ -17,14 +18,9 @@ app.add_middleware(
 )
 
 
-
-
-@app.post("/predict")
-def predict(data: dict):
-
-    time_index = data["time_index"]
-
-    prediction = predict_cpu(time_index)
+@app.get("/predict")
+def predict():
+    value = predict_next_cpu()
 
     conn = get_connection()
     cursor = conn.cursor()
@@ -32,11 +28,19 @@ def predict(data: dict):
     cursor.execute("""
         INSERT INTO predictions(timestamp, predicted_cpu)
         VALUES(GETDATE(), ?)
-    """, prediction)
+    """, value)
 
     conn.commit()
+    conn.close()
 
-    return {"predicted_cpu": prediction}
+    return {"predicted_cpu": float(value)}
+
+
+@app.get("/anomaly")
+def anomaly():
+    is_anomaly, message = detect_anomaly()
+    return {"anomaly": is_anomaly, "message": message}
+
 
 @app.get("/usage")
 def get_usage():
