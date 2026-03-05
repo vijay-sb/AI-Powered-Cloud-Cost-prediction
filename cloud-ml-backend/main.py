@@ -1,7 +1,6 @@
 from fastapi import FastAPI
 from database import get_connection
 from predictor import predict_next_cpu, detect_anomaly
-import pandas as pd
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
